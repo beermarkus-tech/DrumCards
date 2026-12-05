@@ -27,7 +27,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:.8em;padding-right:104px;margin-bottom:.15em}
 .title .t{font-size:1.55em;font-weight:800;line-height:1.15}
 .empty{white-space:normal;color:var(--mut);font-size:20px;line-height:1.5;padding-top:80px;text-align:center}
-.cR{color:var(--R)}.cB{color:var(--B)}.cM{color:var(--M)}.cG{color:var(--G)}
+.cR{color:var(--R)}.cB{color:var(--B)}.cM{color:var(--M)}.cG{color:var(--G)}.cX{color:var(--fg)}
 .fab{position:fixed;top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:18px;line-height:1;opacity:.55;z-index:5;display:flex;align-items:center;justify-content:center}
 #bEdit{right:calc(8px + env(safe-area-inset-right))}#bMode{right:calc(52px + env(safe-area-inset-right))}
 #build{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));color:var(--mut);font-size:12px;opacity:.7;pointer-events:none}
@@ -111,6 +111,7 @@ h2.sec{font-size:16px;margin-top:8px}
     <button data-k="B" class="col" style="background:var(--B)">B</button>
     <button data-k="M" class="col" style="background:var(--M)">M</button>
     <button data-k="G" class="col" style="background:var(--G)">G</button>
+    <button data-k="X" class="col" style="background:var(--fg);color:var(--bg)" title="Default colour (black / white)">X</button>
     <button data-k="bar">|</button>
   </div>
   <div id="snips"></div>
@@ -121,7 +122,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 4;
+const BUILD = 5;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -133,25 +134,28 @@ M: **Verse 2** | 8 bars | hi-hat, ghost notes
 B: **Chorus** | 8 bars | ride, crash on 1
 R: **Solo** | 16 bars | toms, build up
 B: **Chorus** | 2x 8 bars | {R:full power}
-**End** | | stop on 4`,
+X: **End** | | stop on 4`,
 `# Slow One | 72 BPM
 G: Count in with sticks
-**Intro** | 4 bars | rim click
+X: **Intro** | 4 bars | rim click
 M: **Verse** | 16 bars | brushes, {G:very quiet}
 B: **Chorus** | 8 bars | switch to sticks
-**Outro** | 4 bars | ritardando, cymbal swell`];
+X: **Outro** | 4 bars | ritardando, cymbal swell`];
 
 /* standard section buttons + template for new songs (both editable under Settings → Buttons) */
-const DEF_SNIPS = ['**Intro** | ', 'G: **Verse** | ', 'M: **Pre-Chorus** | ', 'B: **Chorus** | ', 'M: **Bridge** | ', 'R: **Solo** | ', '**Outro** | ', '**End** | | '];
+const DEF_SNIPS = ['X: **Intro** | ', 'G: **Verse** | ', 'M: **Pre-Chorus** | ', 'B: **Chorus** | ', 'M: **Bridge** | ', 'R: **Solo** | ', 'X: **Outro** | ', 'X: **End** | | '];
 const DEF_TPL = `# New song | 120 BPM
-**Intro** | 4 bars |
+X: **Intro** | 4 bars |
 G: **Verse 1** | 8 bars |
 B: **Chorus** | 8 bars |
 G: **Verse 2** | 8 bars |
 B: **Chorus** | 8 bars |
 M: **Bridge** | 8 bars |
 B: **Chorus** | 8 bars |
-**End** | | `;
+X: **End** | | `;
+/* defaults from builds 3–4 without the X: prefix; upgraded automatically if still unchanged */
+const OLD_PLAIN = { '**Intro** | ': 'X: **Intro** | ', '**Outro** | ': 'X: **Outro** | ', '**End** | | ': 'X: **End** | | ' };
+const OLD_TPL = DEF_TPL.replace('X: **Intro**', '**Intro**').replace('X: **End**', '**End**');
 const defSnips = () => DEF_SNIPS.map(text => ({ id: uid(), text }));
 
 /* ---------- data ---------- */
@@ -166,9 +170,9 @@ function normalize(j, dark, keep) {
   if (!setlists.length) setlists = [{ id: uid(), name: 'Gig 1', songIds: [] }];
   const active = setlists.some(l => l.id === j.active) ? j.active : setlists[0].id;
   const snips = Array.isArray(j.snips)
-    ? j.snips.filter(x => x && typeof x.text === 'string').map(x => ({ id: String(x.id || uid()), text: x.text }))
+    ? j.snips.filter(x => x && typeof x.text === 'string').map(x => ({ id: String(x.id || uid()), text: OLD_PLAIN[x.text] || x.text }))
     : keep ? keep.snips : defSnips();
-  const template = typeof j.template === 'string' ? j.template : keep ? keep.template : DEF_TPL;
+  const template = typeof j.template === 'string' ? (j.template === OLD_TPL ? DEF_TPL : j.template) : keep ? keep.template : DEF_TPL;
   return { songs, setlists, active, dark: !!dark, snips, template };
 }
 function load() {
@@ -195,12 +199,12 @@ const listIds = () => list().songIds.filter(song);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function inl(s) {
   return esc(s.trim())
-    .replace(/\{([RBMG]):(.*?)\}/g, '<span class="c$1">$2</span>')
+    .replace(/\{([RBMGX]):(.*?)\}/g, '<span class="c$1">$2</span>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 }
 function snipLabel(t) {
   const first = t.replace(/\r/g, '').split('\n')[0];
-  const m = first.match(/^\s*([RBMG]):\s?/);
+  const m = first.match(/^\s*([RBMGX]):\s?/);
   let body = m ? first.slice(m[0].length) : first;
   body = body.replace(/^\s*#+\s*/, '');
   const k = body.indexOf('|');
@@ -211,7 +215,7 @@ function render(text) {
   const rows = []; let n = 1;
   for (const raw of text.replace(/\r/g, '').split('\n')) {
     let cls = '', t = raw;
-    const m = t.match(/^\s*([RBMG]):\s?/);
+    const m = t.match(/^\s*([RBMGX]):\s?/);
     if (m) { cls = 'c' + m[1]; t = t.slice(m[0].length); }
     if (/^\s*#/.test(t)) {
       t = t.replace(/^\s*#+\s*/, '');
@@ -337,8 +341,8 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab =
 
 function songName(s) {
   const l = (s.text.split('\n').find(x => x.trim()) || '')
-    .replace(/^\s*[RBMG]:\s?/, '').replace(/^\s*#+\s*/, '').split('|')[0]
-    .replace(/\*\*|\{[RBMG]:|\}/g, '').trim();
+    .replace(/^\s*[RBMGX]:\s?/, '').replace(/^\s*#+\s*/, '').split('|')[0]
+    .replace(/\*\*|\{[RBMGX]:|\}/g, '').trim();
   return l || '(untitled)';
 }
 const sortedSongs = () => [...D.songs].sort((a, b) => songName(a).localeCompare(songName(b)));
@@ -398,6 +402,7 @@ function renderSet() {
           <code>**bold**</code> bold<br>
           <code>Verse | 8 bars | hi-hat</code> columns<br>
           <code>B: Chorus …</code> whole line blue (R, B, M, G)<br>
+          <code>X: End …</code> whole line in the normal colour (keeps the editor text aligned)<br>
           <code>{R:loud}</code> one word red</div>`;
   }
   $('setBody').innerHTML = h;
@@ -411,7 +416,7 @@ function newSong() {
 }
 function copyTitle(t) {
   const ls = t.split('\n');
-  const i = ls.findIndex(x => /^\s*([RBMG]:\s?)?\s*#/.test(x));
+  const i = ls.findIndex(x => /^\s*([RBMGX]:\s?)?\s*#/.test(x));
   if (i < 0) return t;
   const k = ls[i].indexOf('|');
   ls[i] = k < 0 ? ls[i].replace(/\s*$/, ' (copy)') : ls[i].slice(0, k).replace(/\s*$/, ' (copy) ') + ls[i].slice(k);
@@ -520,11 +525,11 @@ function tool(k) {
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
   if (k === 'bar') return put(' | ', s, e);
   const line = v.slice(ls, le);
-  // colour button on an empty line or at the start of a line -> whole-line colour (toggle)
-  if (k !== 'bold' && s === e && (!line.trim() || s === ls)) {
-    const m = line.match(/^([RBMG]):\s?/);
-    const rest = m ? line.slice(m[0].length) : line;
-    const nl = m && m[1] === k ? rest : k + ': ' + rest;
+  // colour button on an empty line, at the start of a line or right after its colour prefix -> whole-line colour (toggle)
+  const lm = line.match(/^([RBMGX]):\s?/);
+  if (k !== 'bold' && s === e && (!line.trim() || s === ls || (lm && s === ls + lm[0].length))) {
+    const rest = lm ? line.slice(lm[0].length) : line;
+    const nl = lm && lm[1] === k ? rest : k + ': ' + rest;
     return put(nl, ls, le, ls + nl.length - rest.length);
   }
   if (s === e) { // no selection -> the word under the cursor
@@ -538,11 +543,11 @@ function tool(k) {
     return put('**' + sel + '**', s, e, s + 2, s + 2 + sel.length);
   }
   const pre = v.slice(s - 3, s);
-  if (/^\{[RBMG]:$/.test(pre) && v[e] === '}') {
+  if (/^\{[RBMGX]:$/.test(pre) && v[e] === '}') {
     if (pre[1] === k) return put(sel, s - 3, e + 1, s - 3, e - 3);
     return put(k, s - 2, s - 1, s, e);
   }
-  const m = sel.match(/^\{([RBMG]):([\s\S]*)\}$/);
+  const m = sel.match(/^\{([RBMGX]):([\s\S]*)\}$/);
   if (m) return put(m[1] === k ? m[2] : `{${k}:${m[2]}}`, s, e);
   return put(`{${k}:${sel}}`, s, e, s + 3, s + 3 + sel.length);
 }
