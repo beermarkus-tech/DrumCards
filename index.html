@@ -30,6 +30,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .cR{color:var(--R)}.cB{color:var(--B)}.cM{color:var(--M)}.cG{color:var(--G)}
 .fab{position:fixed;top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:18px;line-height:1;opacity:.55;z-index:5;display:flex;align-items:center;justify-content:center}
 #bEdit{right:calc(8px + env(safe-area-inset-right))}#bMode{right:calc(52px + env(safe-area-inset-right))}
+#build{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));color:var(--mut);font-size:12px;opacity:.7;pointer-events:none}
 #pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:12px;pointer-events:none}
 
 /* ---------- panels ---------- */
@@ -84,6 +85,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <button class="fab" id="bMode" title="Dark / light">◐</button>
 <button class="fab" id="bEdit" title="Edit">✎</button>
 <div id="pg"></div>
+<div id="build"></div>
 
 <!-- Settings: setlists, library, backup -->
 <div class="panel" id="pSet">
@@ -118,6 +120,8 @@ h2.sec{font-size:16px;margin-top:8px}
 
 <script>
 const $ = id => document.getElementById(id);
+/* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
+const BUILD = 4;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -564,11 +568,12 @@ document.querySelectorAll('#tools button').forEach(b => {
 
 /* ---------- PWA: offline + keep data ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js?build=' + BUILD).catch(() => {}));
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ---------- start ---------- */
+$('build').textContent = 'Build ' + BUILD;
 load(); theme(); build(); wake();
 </script>
 </body>

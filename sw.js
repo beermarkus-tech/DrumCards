@@ -1,6 +1,7 @@
 /* Drum Cards service worker: offline app shell.
-   Bump VERSION whenever a file in ASSETS changes so phones pick up the update. */
-const VERSION = 'drumcards-v3';
+   The build number comes from index.html (sw.js?build=N), so a new BUILD there
+   installs a fresh copy of every file on the phone. */
+const VERSION = 'drumcards-build-' + (new URL(location).searchParams.get('build') || '0');
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +13,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

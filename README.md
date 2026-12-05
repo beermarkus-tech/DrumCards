@@ -34,6 +34,7 @@ use **Backup → Export** there and **Backup → Import** in the installed app t
 
 ## Releasing an update
 
-When you change `index.html` (or any other cached file), bump `VERSION` in `sw.js`
-(e.g. `drumcards-v1` → `drumcards-v2`). The phone loads the new version in the background
-and shows it the next time the app is opened.
+For every release, raise `BUILD` in `index.html` by 1. The build number is shown faintly
+in the bottom-left corner of the app and also names the offline cache, so the phone fetches
+fresh copies of all files. The phone loads the new version in the background and shows it
+the next time the app is opened (close it fully and reopen; sometimes twice).
