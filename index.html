@@ -64,6 +64,9 @@ button.b.on{background:var(--M);border-color:var(--M);color:#fff}
 #ta{flex:1;width:100%;border:0;outline:0;resize:none;padding:10px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);white-space:pre;overflow:auto}
 #pv{flex:1;position:relative;overflow:hidden;display:none;border-top:1px dashed var(--line)}
 #pv .card{flex:none;width:100%;height:100%;padding:10px 12px 22px}
+/* buttons above the title instead of beside it (chosen per card when that gives a bigger font) */
+#deck .card.roomTop{padding-top:calc(52px + env(safe-area-inset-top))}
+#deck .card.roomTop .title{padding-right:0}
 #pv .title{padding-right:0}
 </style>
 </head>
@@ -202,13 +205,24 @@ function fits(c) {
   const avail = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   return g.scrollWidth <= g.clientWidth + 0.5 && g.offsetHeight <= avail + 0.5;
 }
-function fit(card) {
-  if (!card.querySelector('.grid')) return;
+function fitSize(card) {
   let lo = 8, hi = 42;
   card.style.fontSize = hi + 'px';
-  if (fits(card)) return;
+  if (fits(card)) return hi;
   for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; card.style.fontSize = mid + 'px'; fits(card) ? lo = mid : hi = mid; }
-  card.style.fontSize = lo + 'px';
+  return lo;
+}
+/* In display mode the Edit / Dark buttons sit top right. Make room for them either
+   beside the title (good in landscape) or above it (good in portrait): keep the bigger font. */
+function fit(card) {
+  if (!card.querySelector('.grid')) return;
+  let size = fitSize(card);
+  if (card.closest('#deck')) {
+    card.classList.add('roomTop');
+    const top = fitSize(card);
+    if (top > size) size = top; else card.classList.remove('roomTop');
+  }
+  card.style.fontSize = size + 'px';
 }
 
 /* ---------- display mode ---------- */
