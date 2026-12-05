@@ -24,6 +24,12 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .card{flex:0 0 100vw;width:100vw;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
 .grid{display:grid;column-gap:.9em;row-gap:.12em;line-height:1.25;white-space:nowrap;align-items:baseline}
 .full{grid-column:1/-1;min-height:1.25em}
+/* rhythm grid: [X-X-...] = one box per character, beat line every 2, bar line every 8 */
+.pat{display:inline-flex;vertical-align:middle;border:max(1px,.06em) solid var(--mut);border-left-width:max(2px,.12em);border-right-width:max(2px,.12em);font-weight:700}
+.bx{width:.95em;height:1.2em;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.bx+.bx{border-left:max(1px,.04em) solid color-mix(in srgb,var(--mut) 40%,transparent)}
+.bx.beat{border-left:max(1px,.06em) solid var(--mut)}
+.bx.bar{border-left:max(2px,.12em) solid var(--mut)}
 .hr{grid-column:1/-1;height:0;border-top:max(1px,.08em) solid var(--mut);margin:.25em 0}
 .title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:.8em;padding-right:104px;margin-bottom:.15em}
 .title .t{font-size:1.55em;font-weight:800;line-height:1.15}
@@ -118,6 +124,7 @@ h2.sec{font-size:16px;margin-top:8px}
     <button data-k="X" class="col" style="background:var(--fg);color:var(--bg)" title="Default colour (black / white)">X</button>
     <button data-k="bar">|</button>
     <button data-k="hr" title="Horizontal line">―</button>
+    <button data-k="pat" title="Rhythm grid, 2 bars">▦</button>
   </div>
   <div id="snips"></div>
   <textarea id="ta" spellcheck="false" autocapitalize="sentences"></textarea>
@@ -127,7 +134,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 7;
+const BUILD = 8;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -202,10 +209,21 @@ const listIds = () => list().songIds.filter(song);
 
 /* ---------- rendering ---------- */
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-function inl(s) {
-  return esc(s.trim())
+function fmt(s) {
+  return esc(s)
     .replace(/\{([RBMGX]):(.*?)\}/g, '<span class="c$1">$2</span>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+/* rhythm grid: 8 boxes per bar, 2 per beat; "-" is an empty box */
+const PAT = /\[([^\[\]\s]{4,})\]/g;
+function pat(p) {
+  return '<span class="pat">' + [...p].map((c, i) =>
+    `<span class="bx${i && i % 8 === 0 ? ' bar' : i && i % 2 === 0 ? ' beat' : ''}">${c === '-' ? '' : esc(c)}</span>`).join('') + '</span>';
+}
+function inl(s) {
+  s = s.trim(); let out = '', last = 0;
+  for (const m of s.matchAll(PAT)) { out += fmt(s.slice(last, m.index)) + pat(m[1]); last = m.index + m[0].length; }
+  return out + fmt(s.slice(last));
 }
 function snipLabel(t) {
   const first = t.replace(/\r/g, '').split('\n')[0];
@@ -411,6 +429,7 @@ function renderSet() {
           <code>B: Chorus …</code> whole line blue (R, B, M, G)<br>
           <code>X: End …</code> whole line in the normal colour (keeps the editor text aligned)<br>
           <code>---</code> grey divider line<br>
+          <code>[X-X-X-X---------]</code> rhythm grid, 2 bars of 8 boxes; typing inside overwrites<br>
           <code>{R:loud}</code> one word red</div>`;
   }
   $('setBody').innerHTML = h;
@@ -506,14 +525,35 @@ let edId = null, edFrom = 'set', pvOn = false;
 const ta = $('ta');
 function openEd(id, from) {
   edId = id; edFrom = from; pvOn = false;
-  ta.value = song(id).text; renderSnips(); show('pEd'); setPv();
+  ta.value = prevV = song(id).text; renderSnips(); show('pEd'); setPv();
   ta.scrollTop = 0;
 }
 function edBack() { save(true); edFrom === 'play' ? closeAll() : openSet(); }
 $('edBack').onclick = edBack;
 $('edSet').onclick = openSet;
 $('edPv').onclick = () => { pvOn = !pvOn; setPv(); };
-ta.addEventListener('input', () => { song(edId).text = ta.value; save(); });
+/* inside a rhythm grid [....] typing overwrites boxes and backspace empties a box,
+   so the grid always keeps its length */
+let prevV = '';
+function patAt(v, s) {
+  const o = v.lastIndexOf('[', s - 1), c = v.indexOf(']', s);
+  return o >= 0 && c >= 0 && !/[\[\]\n]/.test(v.slice(o + 1, c)) ? [o, c] : null;
+}
+function keepPat() {
+  const v = ta.value, s = ta.selectionStart, d = v.length - prevV.length;
+  if (d && s === ta.selectionEnd) {
+    const g = patAt(v, s);
+    if (g && d > 0 && s - d > g[0]) {
+      const k = Math.min(d, g[1] - s);
+      if (k > 0) { ta.value = v.slice(0, s) + v.slice(s + k); ta.setSelectionRange(s, s); }
+    } else if (g && d === -1 && patAt(prevV, s + 1)) {
+      ta.value = v.slice(0, s) + '-' + v.slice(s); ta.setSelectionRange(s, s);
+    }
+  }
+  prevV = ta.value;
+}
+ta.addEventListener('input', e => { if (!e.isComposing) keepPat(); song(edId).text = ta.value; save(); });
+ta.addEventListener('compositionend', () => { keepPat(); song(edId).text = ta.value; save(); });
 function setPv() {
   $('edPv').classList.toggle('on', pvOn);
   $('tools').classList.toggle('off', pvOn);
@@ -525,7 +565,7 @@ function setPv() {
 function put(str, a, b, selA, selB) {
   ta.setRangeText(str, a, b, 'end');
   if (selA != null) ta.setSelectionRange(selA, selB ?? selA);
-  ta.focus(); song(edId).text = ta.value; save();
+  ta.focus(); prevV = ta.value; song(edId).text = ta.value; save();
 }
 function tool(k) {
   const v = ta.value; let s = ta.selectionStart, e = ta.selectionEnd;
@@ -533,6 +573,7 @@ function tool(k) {
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
   if (k === 'bar') return put(' | ', s, e);
   if (k === 'hr') return insHr();
+  if (k === 'pat') return put('[----------------]', s, e, s + 1);
   const line = v.slice(ls, le);
   // colour button on an empty line, at the start of a line or right after its colour prefix -> whole-line colour (toggle)
   const lm = line.match(/^([RBMGX]):\s?/);
