@@ -24,12 +24,12 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .card{flex:0 0 100vw;width:100vw;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
 .grid{display:grid;column-gap:.9em;row-gap:.12em;line-height:1.25;white-space:nowrap;align-items:baseline}
 .full{grid-column:1/-1;min-height:1.25em}
-/* rhythm grid: [X-X-...] = one box per character, beat line every 2, bar line every 8 */
+/* rhythm grid: [X-X-...] = one box per character, a separate set of boxes per bar (8), beat line every 2 */
+.pats{display:inline-flex;gap:.35em;vertical-align:middle}
 .pat{display:inline-flex;vertical-align:middle;border:max(1px,.06em) solid var(--mut);border-left-width:max(2px,.12em);border-right-width:max(2px,.12em);font-weight:700}
 .bx{width:.95em;height:1.2em;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .bx+.bx{border-left:max(1px,.04em) solid color-mix(in srgb,var(--mut) 40%,transparent)}
 .bx.beat{border-left:max(1px,.06em) solid var(--mut)}
-.bx.bar{border-left:max(2px,.12em) solid var(--mut)}
 .hr{grid-column:1/-1;height:0;border-top:max(1px,.08em) solid var(--mut);margin:.25em 0}
 .title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:.8em;padding-right:104px;margin-bottom:.15em}
 .title .t{font-size:1.55em;font-weight:800;line-height:1.15}
@@ -134,7 +134,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 8;
+const BUILD = 9;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -217,8 +217,10 @@ function fmt(s) {
 /* rhythm grid: 8 boxes per bar, 2 per beat; "-" is an empty box */
 const PAT = /\[([^\[\]\s]{4,})\]/g;
 function pat(p) {
-  return '<span class="pat">' + [...p].map((c, i) =>
-    `<span class="bx${i && i % 8 === 0 ? ' bar' : i && i % 2 === 0 ? ' beat' : ''}">${c === '-' ? '' : esc(c)}</span>`).join('') + '</span>';
+  const ch = [...p], bars = [];
+  for (let i = 0; i < ch.length; i += 8) bars.push(ch.slice(i, i + 8));
+  return '<span class="pats">' + bars.map(bar => '<span class="pat">' + bar.map((c, i) =>
+    `<span class="bx${i && i % 2 === 0 ? ' beat' : ''}">${c === '-' ? '' : esc(c)}</span>`).join('') + '</span>').join('') + '</span>';
 }
 function inl(s) {
   s = s.trim(); let out = '', last = 0;

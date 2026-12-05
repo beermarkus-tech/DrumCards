@@ -30,7 +30,7 @@ A lean phone app that shows one song per full-screen card, so Markus can see the
 - Word colour: `{R:loud}` colours just that word or phrase.
 - Colours: R = red, B = blue, M = magenta, G = green, X = default colour. Plain text is black in light mode and white in dark mode. `X:` gives a line the default colour explicitly, so that every section line starts with a two-character prefix and the text lines up in the editor. Each colour has a darker shade for light mode and a brighter shade for dark mode.
 - Divider: a line containing only `---` draws a thin grey horizontal line across the card to separate song sections.
-- Rhythm grid: square brackets around a pattern (at least 4 characters, no spaces), e.g. `[X-X-X-X-X-----X-]`, inside any column, render as a row of equal boxes, one per character; `-` is an empty box. 16 boxes = 2 bars of 8 (1 & 2 & 3 & 4 &): a stronger line every 2 boxes (beat) and a strong line every 8 (bar). Grids on different lines line up box for box. A count row can be written as a grid too, e.g. `[1&2&3&4&1&2&3&4&]`.
+- Rhythm grid: square brackets around a pattern (at least 4 characters, no spaces), e.g. `[X-X-X-X-X-----X-]`, inside any column, render as a row of equal boxes, one per character; `-` is an empty box. 16 boxes = 2 bars of 8 (1 & 2 & 3 & 4 &): each bar is drawn as its own set of 8 boxes with a small gap between the sets, and a stronger line every 2 boxes marks the beats. Grids on different lines line up box for box. A count row can be written as a grid too, e.g. `[1&2&3&4&1&2&3&4&]`.
 - No italic or underline.
 
 ## Example card
