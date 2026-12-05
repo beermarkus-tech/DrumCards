@@ -26,6 +26,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .full{grid-column:1/-1;min-height:1.25em}
 /* rhythm grid: [X-X-...] = one box per character, a separate set of boxes per bar (8), beat line every 2 */
 .pats{display:inline-flex;gap:.35em;vertical-align:middle}
+.pats+.pats{margin-left:.35em}
 .pat{display:inline-flex;vertical-align:middle;border:max(1px,.06em) solid var(--mut);border-left-width:max(2px,.12em);border-right-width:max(2px,.12em);font-weight:700}
 .bx{width:.95em;height:1.2em;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .bx+.bx{border-left:max(1px,.04em) solid color-mix(in srgb,var(--mut) 40%,transparent)}
@@ -134,7 +135,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 10;
+const BUILD = 11;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -224,7 +225,11 @@ function pat(p) {
 }
 function inl(s) {
   s = s.trim(); let out = '', last = 0;
-  for (const m of s.matchAll(PAT)) { out += fmt(s.slice(last, m.index)) + pat(m[1]); last = m.index + m[0].length; }
+  for (const m of s.matchAll(PAT)) {
+    const between = s.slice(last, m.index);
+    out += (last && !between.trim() ? '' : fmt(between)) + pat(m[1]);   // grids side by side: same small gap, with or without a space
+    last = m.index + m[0].length;
+  }
   return out + fmt(s.slice(last));
 }
 function snipLabel(t) {
