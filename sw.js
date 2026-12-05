@@ -27,7 +27,9 @@ self.addEventListener('activate', e => {
 /* Cache first (instant + offline), refresh the cache in the background. */
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.searchParams.has('check')) return;   // update check from the app: always ask the server
   e.respondWith(caches.open(VERSION).then(async cache => {
     const key = req.mode === 'navigate' ? './index.html' : req;
     const hit = await cache.match(key, { ignoreSearch: true });

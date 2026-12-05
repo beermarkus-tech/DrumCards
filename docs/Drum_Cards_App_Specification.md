@@ -18,6 +18,8 @@ A lean phone app that shows one song per full-screen card, so Markus can see the
 - Font size fits each card automatically: as large as possible (up to a maximum), shrinking until every line fits the screen's height and width. No automatic line wrapping. Recalculated when the phone is rotated.
 - Screen stays awake while the app is open.
 - Light and dark mode, remembered between sessions.
+- Small build number in faint grey in the bottom-left corner.
+- When a newer build is online, an "Update to build N" button appears at the bottom; tapping it loads the new version and the button disappears. The check runs when the app opens or returns to the foreground, and every 15 minutes while it is open; offline it is skipped.
 
 ## Text format (Markdown style)
 

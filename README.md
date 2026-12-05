@@ -38,3 +38,5 @@ For every release, raise `BUILD` in `index.html` by 1. The build number is shown
 in the bottom-left corner of the app and also names the offline cache, so the phone fetches
 fresh copies of all files. The phone loads the new version in the background and shows it
 the next time the app is opened (close it fully and reopen; sometimes twice).
+From build 7 on, the app also checks for a newer build when it opens or comes back to the
+foreground and then shows an **Update to build N** button; tapping it loads the new version.

@@ -31,6 +31,8 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .cR{color:var(--R)}.cB{color:var(--B)}.cM{color:var(--M)}.cG{color:var(--G)}.cX{color:var(--fg)}
 .fab{position:fixed;top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:18px;line-height:1;opacity:.55;z-index:5;display:flex;align-items:center;justify-content:center}
 #bEdit{right:calc(8px + env(safe-area-inset-right))}#bMode{right:calc(52px + env(safe-area-inset-right))}
+#upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;display:none;font:inherit;font-size:15px;padding:9px 16px;border-radius:20px;border:0;background:var(--B);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#upd.on{display:block}
 #build{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));color:var(--mut);font-size:12px;opacity:.7;pointer-events:none}
 #pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:12px;pointer-events:none}
 
@@ -87,6 +89,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <button class="fab" id="bEdit" title="Edit">✎</button>
 <div id="pg"></div>
 <div id="build"></div>
+<button id="upd"></button>
 
 <!-- Settings: setlists, library, backup -->
 <div class="panel" id="pSet">
@@ -124,7 +127,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 6;
+const BUILD = 7;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -592,6 +595,37 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js?build=' + BUILD).catch(() => {}));
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------- update check: is a newer build on the server? ---------- */
+let latest = BUILD, checking = false;
+async function checkUpdate() {
+  if (checking || !navigator.onLine || location.protocol === 'file:') return;
+  checking = true;
+  try {
+    // ?check=… is passed straight to the network by the service worker
+    const r = await fetch('index.html?check=' + Date.now(), { cache: 'no-store' });
+    const m = r.ok && (await r.text()).match(/const BUILD = (\d+);/);
+    if (m && +m[1] > BUILD) {
+      latest = +m[1];
+      $('upd').textContent = `⟳ Update to build ${latest}`;
+      $('upd').classList.add('on');
+    }
+  } catch (e) {}
+  checking = false;
+}
+$('upd').onclick = async () => {
+  $('upd').textContent = 'Updating…';
+  save(true);
+  try {
+    // drop the old offline copy; the fresh page installs a new one for the new build
+    if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if ('caches' in self) for (const k of await caches.keys()) await caches.delete(k);
+  } catch (e) {}
+  location.reload();
+};
+addEventListener('load', () => setTimeout(checkUpdate, 1500));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 15 * 60 * 1000);
 
 /* ---------- start ---------- */
 $('build').textContent = 'Build ' + BUILD;
