@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,8 +68,8 @@ button.b.on{background:var(--M);border-color:var(--M);color:#fff}
 .hint code{font-size:13px;background:var(--pan);padding:1px 4px;border-radius:4px}
 
 /* ---------- editor ---------- */
-#tools{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
-#tools button{min-width:44px;height:42px;font-size:18px;font-weight:800;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--fg);flex:none}
+#tools{display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
+#tools button{flex:1 1 0;min-width:30px;max-width:56px;height:42px;font-size:18px;font-weight:800;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--fg)}
 #tools button.col{color:#fff;border:0}
 #tools.off,#snips.off{opacity:.3;pointer-events:none}
 #snips{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -135,7 +135,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 11;
+const BUILD = 12;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -326,7 +326,10 @@ addEventListener('keydown', e => {
 let rT;
 addEventListener('resize', () => {
   clearTimeout(rT);
-  rT = setTimeout(() => { deck.querySelectorAll('.card').forEach(fit); go(cur); if (pvOn) setPv(); }, 120);
+  rT = setTimeout(() => {
+    if (!$('pEd').classList.contains('on')) { deck.querySelectorAll('.card').forEach(fit); go(cur); }   // the keyboard resizes the page while editing; cards are rebuilt on leaving
+    if (pvOn) setPv();
+  }, 120);
 });
 
 function theme() {
@@ -348,6 +351,15 @@ async function wake() {
 }
 document.addEventListener('visibilitychange', wake);
 addEventListener('pointerdown', wake);
+
+/* keep the editor (toolbars on top, text below) inside the visible area above the keyboard */
+function fitEditor() {
+  const vv = window.visualViewport, p = $('pEd');
+  if (!vv) return;
+  if (vv.height < innerHeight - 1 || vv.offsetTop > 0) Object.assign(p.style, { top: vv.offsetTop + 'px', height: vv.height + 'px', bottom: 'auto' });
+  else Object.assign(p.style, { top: '', height: '', bottom: '' });
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitEditor); visualViewport.addEventListener('scroll', fitEditor); }
 
 /* ---------- panels + Android back button ---------- */
 let pushed = false;

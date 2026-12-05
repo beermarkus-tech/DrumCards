@@ -47,6 +47,7 @@ X: **End** | | stop on 4
 ## Edit mode
 
 - Opened with the Edit button.
+- The top bar and both toolbar rows stay fixed at the top, also while the keyboard is open; only the text scrolls.
 - Toolbar buttons: Bold, R, B, M, G, X, Column bar, Divider (―) and Rhythm grid (▦). Divider inserts `---` on its own line (below the cursor's line if it has text) and moves the cursor to the next line. Rhythm grid inserts one bar, `[--------]`, with the cursor on the first box; inside a grid, typing overwrites boxes and backspace empties a box, so the grid keeps its length.
 - Second toolbar row with section buttons (e.g. Intro, Verse, Chorus, Bridge). Each button holds a standard text element such as `B: **Chorus** | ` and shows it the way it looks on the card (e.g. a bold blue "Chorus"). Tapping one inserts the raw text: on an empty line it fills that line, otherwise it goes on a new line below the cursor's line. The cursor ends after the text, ready for the bars and notes.
 - Bold and colour buttons wrap the selected text, or the word under the cursor if nothing is selected. Colour buttons at the start of an empty line insert the line-colour prefix.
