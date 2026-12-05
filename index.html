@@ -24,6 +24,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .card{flex:0 0 100vw;width:100vw;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
 .grid{display:grid;column-gap:.9em;row-gap:.12em;line-height:1.25;white-space:nowrap;align-items:baseline}
 .full{grid-column:1/-1;min-height:1.25em}
+.hr{grid-column:1/-1;height:0;border-top:max(1px,.08em) solid var(--mut);margin:.25em 0}
 .title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:.8em;padding-right:104px;margin-bottom:.15em}
 .title .t{font-size:1.55em;font-weight:800;line-height:1.15}
 .empty{white-space:normal;color:var(--mut);font-size:20px;line-height:1.5;padding-top:80px;text-align:center}
@@ -113,6 +114,7 @@ h2.sec{font-size:16px;margin-top:8px}
     <button data-k="G" class="col" style="background:var(--G)">G</button>
     <button data-k="X" class="col" style="background:var(--fg);color:var(--bg)" title="Default colour (black / white)">X</button>
     <button data-k="bar">|</button>
+    <button data-k="hr" title="Horizontal line">―</button>
   </div>
   <div id="snips"></div>
   <textarea id="ta" spellcheck="false" autocapitalize="sentences"></textarea>
@@ -122,7 +124,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 5;
+const BUILD = 6;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -223,6 +225,7 @@ function render(text) {
       rows.push({ type: 'title', cls, a: k < 0 ? t : t.slice(0, k), b: k < 0 ? '' : t.slice(k + 1) });
       continue;
     }
+    if (/^\s*-{3,}\s*$/.test(t)) { rows.push({ type: 'hr' }); continue; }   // --- = grey divider line
     const cells = t.split('|');
     if (cells.length > 1) { n = Math.max(n, cells.length); rows.push({ type: 'cells', cls, cells }); }
     else rows.push({ type: 'full', cls, t });
@@ -232,7 +235,8 @@ function render(text) {
   let h = '';
   for (const r of rows) {
     const c = r.cls ? ' ' + r.cls : '';
-    if (r.type === 'title') h += `<div class="title${c}"><span class="t">${inl(r.a)}</span>${r.b.trim() ? `<span>${inl(r.b)}</span>` : ''}</div>`;
+    if (r.type === 'hr') h += '<div class="hr"></div>';
+    else if (r.type === 'title') h += `<div class="title${c}"><span class="t">${inl(r.a)}</span>${r.b.trim() ? `<span>${inl(r.b)}</span>` : ''}</div>`;
     else if (r.type === 'full') h += `<div class="full${c}">${inl(r.t)}</div>`;
     else r.cells.forEach((x, i) => {
       let st = i === 0 ? 'grid-column-start:1;' : '';
@@ -403,6 +407,7 @@ function renderSet() {
           <code>Verse | 8 bars | hi-hat</code> columns<br>
           <code>B: Chorus …</code> whole line blue (R, B, M, G)<br>
           <code>X: End …</code> whole line in the normal colour (keeps the editor text aligned)<br>
+          <code>---</code> grey divider line<br>
           <code>{R:loud}</code> one word red</div>`;
   }
   $('setBody').innerHTML = h;
@@ -524,6 +529,7 @@ function tool(k) {
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
   if (k === 'bar') return put(' | ', s, e);
+  if (k === 'hr') return insHr();
   const line = v.slice(ls, le);
   // colour button on an empty line, at the start of a line or right after its colour prefix -> whole-line colour (toggle)
   const lm = line.match(/^([RBMGX]):\s?/);
@@ -556,6 +562,16 @@ function renderSnips() {
   $('snips').style.display = D.snips.length ? '' : 'none';
 }
 /* insert a section line: on an empty line it fills that line, otherwise it goes on a new line below */
+/* divider: "---" on its own line, cursor goes to the line after it */
+function insHr() {
+  const v = ta.value, s = ta.selectionStart;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+  let a = ls, str = '---';
+  if (v.slice(ls, le).trim()) { a = le; str = '\n---'; }     // line has text: divider goes below it
+  if (le === v.length) { str += '\n'; put(str, a, le, a + str.length); }   // last line: open a new one
+  else put(str, a, le, a + str.length + 1);                    // otherwise: start of the next line
+}
 function insSnip(text) {
   const v = ta.value, s = ta.selectionStart;
   const ls = v.lastIndexOf('\n', s - 1) + 1;

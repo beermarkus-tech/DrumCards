@@ -27,6 +27,7 @@ A lean phone app that shows one song per full-screen card, so Markus can see the
 - Line colour: a colour letter and colon at the start of a line, e.g. `B: Chorus | 8 bars | ride, loud`.
 - Word colour: `{R:loud}` colours just that word or phrase.
 - Colours: R = red, B = blue, M = magenta, G = green, X = default colour. Plain text is black in light mode and white in dark mode. `X:` gives a line the default colour explicitly, so that every section line starts with a two-character prefix and the text lines up in the editor. Each colour has a darker shade for light mode and a brighter shade for dark mode.
+- Divider: a line containing only `---` draws a thin grey horizontal line across the card to separate song sections.
 - No italic or underline.
 
 ## Example card
@@ -43,7 +44,7 @@ X: **End** | | stop on 4
 ## Edit mode
 
 - Opened with the Edit button.
-- Toolbar buttons: Bold, R, B, M, G, X and Column bar.
+- Toolbar buttons: Bold, R, B, M, G, X, Column bar and Divider (―). Divider inserts `---` on its own line (below the cursor's line if it has text) and moves the cursor to the next line.
 - Second toolbar row with section buttons (e.g. Intro, Verse, Chorus, Bridge). Each button holds a standard text element such as `B: **Chorus** | ` and shows it the way it looks on the card (e.g. a bold blue "Chorus"). Tapping one inserts the raw text: on an empty line it fills that line, otherwise it goes on a new line below the cursor's line. The cursor ends after the text, ready for the bars and notes.
 - Bold and colour buttons wrap the selected text, or the word under the cursor if nothing is selected. Colour buttons at the start of an empty line insert the line-colour prefix.
 - Preview toggle to see the rendered card without leaving the editor.
