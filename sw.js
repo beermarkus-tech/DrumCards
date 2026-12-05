@@ -1,6 +1,6 @@
 /* Drum Cards service worker: offline app shell.
    Bump VERSION whenever a file in ASSETS changes so phones pick up the update. */
-const VERSION = 'drumcards-v2';
+const VERSION = 'drumcards-v3';
 const ASSETS = [
   './',
   './index.html',

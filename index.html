@@ -60,7 +60,15 @@ button.b.on{background:var(--M);border-color:var(--M);color:#fff}
 #tools{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
 #tools button{min-width:44px;height:42px;font-size:18px;font-weight:800;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--fg);flex:none}
 #tools button.col{color:#fff;border:0}
-#tools.off{opacity:.3;pointer-events:none}
+#tools.off,#snips.off{opacity:.3;pointer-events:none}
+#snips{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto}
+#snips button{height:42px;padding:0 12px;font:inherit;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--fg);flex:none;white-space:nowrap}
+.snipEd{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:10px;padding:4px 2px 4px 8px;background:var(--pan)}
+.snipEd .lab{min-width:5.5em;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.snipEd input{flex:1;min-width:0;font:15px ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+#tpl{width:100%;min-height:13em;resize:vertical;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);white-space:pre;overflow:auto}
+h2.sec{font-size:16px;margin-top:8px}
+.snipEd .ib{width:36px}
 #ta{flex:1;width:100%;border:0;outline:0;resize:none;padding:10px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);white-space:pre;overflow:auto}
 #pv{flex:1;position:relative;overflow:hidden;display:none;border-top:1px dashed var(--line)}
 #pv .card{flex:none;width:100%;height:100%;padding:10px 12px 22px}
@@ -81,7 +89,7 @@ button.b.on{background:var(--M);border-color:var(--M);color:#fff}
 <div class="panel" id="pSet">
   <div class="top"><h1>Drum Cards</h1><button class="b pri" id="setDone">▶ Play</button></div>
   <div class="tabs">
-    <button data-t="set">Setlist</button><button data-t="lib">Library</button><button data-t="bak">Backup</button>
+    <button data-t="set">Setlist</button><button data-t="lib">Library</button><button data-t="btn">Buttons</button><button data-t="bak">Backup</button>
   </div>
   <div class="body" id="setBody"></div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -103,6 +111,7 @@ button.b.on{background:var(--M);border-color:var(--M);color:#fff}
     <button data-k="G" class="col" style="background:var(--G)">G</button>
     <button data-k="bar">|</button>
   </div>
+  <div id="snips"></div>
   <textarea id="ta" spellcheck="false" autocapitalize="sentences"></textarea>
   <div id="pv"></div>
 </div>
@@ -128,9 +137,22 @@ M: **Verse** | 16 bars | brushes, {G:very quiet}
 B: **Chorus** | 8 bars | switch to sticks
 **Outro** | 4 bars | ritardando, cymbal swell`];
 
+/* standard section buttons + template for new songs (both editable under Settings → Buttons) */
+const DEF_SNIPS = ['**Intro** | ', 'G: **Verse** | ', 'M: **Pre-Chorus** | ', 'B: **Chorus** | ', 'M: **Bridge** | ', 'R: **Solo** | ', '**Outro** | ', '**End** | | '];
+const DEF_TPL = `# New song | 120 BPM
+**Intro** | 4 bars |
+G: **Verse 1** | 8 bars |
+B: **Chorus** | 8 bars |
+G: **Verse 2** | 8 bars |
+B: **Chorus** | 8 bars |
+M: **Bridge** | 8 bars |
+B: **Chorus** | 8 bars |
+**End** | | `;
+const defSnips = () => DEF_SNIPS.map(text => ({ id: uid(), text }));
+
 /* ---------- data ---------- */
 let D;
-function normalize(j, dark) {
+function normalize(j, dark, keep) {
   const songs = (j.songs || []).filter(s => s && typeof s.text === 'string').map(s => ({ id: String(s.id || uid()), text: s.text }));
   const ids = new Set(songs.map(s => s.id));
   let setlists = (j.setlists || []).filter(Boolean).map(l => ({
@@ -139,7 +161,11 @@ function normalize(j, dark) {
   }));
   if (!setlists.length) setlists = [{ id: uid(), name: 'Gig 1', songIds: [] }];
   const active = setlists.some(l => l.id === j.active) ? j.active : setlists[0].id;
-  return { songs, setlists, active, dark: !!dark };
+  const snips = Array.isArray(j.snips)
+    ? j.snips.filter(x => x && typeof x.text === 'string').map(x => ({ id: String(x.id || uid()), text: x.text }))
+    : keep ? keep.snips : defSnips();
+  const template = typeof j.template === 'string' ? j.template : keep ? keep.template : DEF_TPL;
+  return { songs, setlists, active, dark: !!dark, snips, template };
 }
 function load() {
   let j = null;
@@ -147,7 +173,7 @@ function load() {
   if (j && Array.isArray(j.songs) && Array.isArray(j.setlists)) D = normalize(j, j.dark);
   else {
     const s = SAMPLE.map(t => ({ id: uid(), text: t }));
-    D = { songs: s, setlists: [{ id: uid(), name: 'Gig 1', songIds: s.map(x => x.id) }], active: null, dark: false };
+    D = { songs: s, setlists: [{ id: uid(), name: 'Gig 1', songIds: s.map(x => x.id) }], active: null, dark: false, snips: defSnips(), template: DEF_TPL };
     D.active = D.setlists[0].id;
   }
 }
@@ -167,6 +193,15 @@ function inl(s) {
   return esc(s.trim())
     .replace(/\{([RBMG]):(.*?)\}/g, '<span class="c$1">$2</span>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+function snipLabel(t) {
+  const first = t.replace(/\r/g, '').split('\n')[0];
+  const m = first.match(/^\s*([RBMG]):\s?/);
+  let body = m ? first.slice(m[0].length) : first;
+  body = body.replace(/^\s*#+\s*/, '');
+  const k = body.indexOf('|');
+  const shown = (k < 0 ? body : body.slice(0, k)).trim() || first.trim() || '(empty)';
+  return `<span${m ? ` class="c${m[1]}"` : ''}>${inl(shown)}</span>`;
 }
 function render(text) {
   const rows = []; let n = 1;
@@ -336,6 +371,21 @@ function renderSet() {
         <button class="ib" data-a="del" data-id="${s.id}" title="Delete">🗑</button></div>`;
     }
     h += `<div class="hint">Every song lives here once. Setlists point to these songs, so a fix here shows up in every setlist. Use ⧉ to make a separate version, e.g. a shorter arrangement for one gig.</div>`;
+  } else if (tab === 'btn') {
+    h += `<h2 class="sec">Section buttons</h2>
+          <div class="hint">These appear as a second button row in the editor. Tapping one inserts its text on a new line, e.g. <code>B: **Chorus** | </code>. The button shows how it looks on the card.</div>`;
+    D.snips.forEach((x, i) => {
+      h += `<div class="snipEd"><span class="lab">${snipLabel(x.text)}</span>
+        <input data-snip="${i}" value="${esc(x.text)}" spellcheck="false" autocapitalize="off" autocomplete="off">
+        <button class="ib" data-a="sUp" data-i="${i}"${i ? '' : ' disabled'}>↑</button>
+        <button class="ib" data-a="sDown" data-i="${i}"${i < D.snips.length - 1 ? '' : ' disabled'}>↓</button>
+        <button class="ib" data-a="sDel" data-i="${i}" title="Delete button">🗑</button></div>`;
+    });
+    h += `<div class="row"><button class="b" data-a="sAdd">＋ New button</button></div>
+          <h2 class="sec">Template for new songs</h2>
+          <div class="hint">＋ New song starts with this text.</div>
+          <textarea id="tpl" spellcheck="false" autocapitalize="off">${esc(D.template)}</textarea>
+          <div class="row"><button class="b" data-a="sReset">Restore default buttons and template</button></div>`;
   } else {
     h += `<div class="row"><button class="b" data-a="exp">⬇ Export backup</button><button class="b" data-a="imp">⬆ Import backup</button></div>
           <div class="hint">Export saves all songs and setlists as one JSON file on your phone (usually in Downloads). Move it to Google Drive whenever you like. Import replaces everything on this phone with the backup.</div>
@@ -351,7 +401,10 @@ function renderSet() {
   if (sel) sel.onchange = () => { D.active = sel.value; cur = 0; save(); renderSet(); };
 }
 
-function newSong() { const s = { id: uid(), text: '# New song | 120 BPM\n' }; D.songs.push(s); return s; }
+function newSong() {
+  const t = (D.template || '').trim() ? D.template.replace(/\n*$/, '\n') : '# New song | 120 BPM\n';
+  const s = { id: uid(), text: t }; D.songs.push(s); return s;
+}
 function copyTitle(t) {
   const ls = t.split('\n');
   const i = ls.findIndex(x => /^\s*([RBMG]:\s?)?\s*#/.test(x));
@@ -394,15 +447,26 @@ $('setBody').onclick = e => {
       }
       break;
     }
+    case 'sUp': [D.snips[i - 1], D.snips[i]] = [D.snips[i], D.snips[i - 1]]; break;
+    case 'sDown': [D.snips[i + 1], D.snips[i]] = [D.snips[i], D.snips[i + 1]]; break;
+    case 'sDel': if (!confirm(`Delete the button “${D.snips[i].text.trim()}”?`)) return; D.snips.splice(i, 1); break;
+    case 'sAdd': D.snips.push({ id: uid(), text: '**New** | ' }); save(); renderSet(); { const ins = $('setBody').querySelectorAll('input[data-snip]'); const last = ins[ins.length - 1]; last.focus(); last.select(); } return;
+    case 'sReset': if (!confirm('Replace all section buttons and the song template with the defaults?')) return; D.snips = defSnips(); D.template = DEF_TPL; break;
     case 'exp': exportData(); return;
     case 'imp': $('fileIn').click(); return;
   }
   save(); renderSet();
 };
 
+$('setBody').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.snip != null) { D.snips[+t.dataset.snip].text = t.value; t.parentNode.querySelector('.lab').innerHTML = snipLabel(t.value); save(); }
+  else if (t.id === 'tpl') { D.template = t.value; save(); }
+});
+
 /* ---------- backup ---------- */
 function exportData() {
-  const data = JSON.stringify({ app: 'drum-cards', version: 1, exported: new Date().toISOString(), active: D.active, songs: D.songs, setlists: D.setlists }, null, 2);
+  const data = JSON.stringify({ app: 'drum-cards', version: 1, exported: new Date().toISOString(), active: D.active, songs: D.songs, setlists: D.setlists, snips: D.snips, template: D.template }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   a.download = `drum-cards-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -414,8 +478,8 @@ $('fileIn').onchange = async e => {
   try {
     const j = JSON.parse(await f.text());
     if (!Array.isArray(j.songs) || !Array.isArray(j.setlists)) throw new Error('This is not a Drum Cards backup.');
-    if (!confirm(`Replace everything on this phone with this backup?\n${j.songs.length} songs, ${j.setlists.length} setlists.`)) return;
-    D = normalize(j, D.dark); cur = 0; save(true); renderSet();
+    if (!confirm(`Replace everything on this phone with this backup?\n${j.songs.length} songs, ${j.setlists.length} setlists.` + (Array.isArray(j.snips) ? `\nThe section buttons and song template are replaced too.` : ''))) return;
+    D = normalize(j, D.dark, D); cur = 0; save(true); renderSet();
     alert('Backup restored.');
   } catch (err) { alert('Import failed: ' + err.message); }
 };
@@ -425,7 +489,7 @@ let edId = null, edFrom = 'set', pvOn = false;
 const ta = $('ta');
 function openEd(id, from) {
   edId = id; edFrom = from; pvOn = false;
-  ta.value = song(id).text; show('pEd'); setPv();
+  ta.value = song(id).text; renderSnips(); show('pEd'); setPv();
   ta.scrollTop = 0;
 }
 function edBack() { save(true); edFrom === 'play' ? closeAll() : openSet(); }
@@ -436,6 +500,7 @@ ta.addEventListener('input', () => { song(edId).text = ta.value; save(); });
 function setPv() {
   $('edPv').classList.toggle('on', pvOn);
   $('tools').classList.toggle('off', pvOn);
+  $('snips').classList.toggle('off', pvOn);
   ta.style.display = pvOn ? 'none' : '';
   const pv = $('pv'); pv.style.display = pvOn ? 'block' : 'none';
   if (pvOn) { pv.innerHTML = `<div class="card">${render(ta.value)}</div>`; fit(pv.firstChild); }
@@ -477,6 +542,20 @@ function tool(k) {
   if (m) return put(m[1] === k ? m[2] : `{${k}:${m[2]}}`, s, e);
   return put(`{${k}:${sel}}`, s, e, s + 3, s + 3 + sel.length);
 }
+function renderSnips() {
+  $('snips').innerHTML = D.snips.map((x, i) => `<button data-i="${i}">${snipLabel(x.text)}</button>`).join('');
+  $('snips').style.display = D.snips.length ? '' : 'none';
+}
+/* insert a section line: on an empty line it fills that line, otherwise it goes on a new line below */
+function insSnip(text) {
+  const v = ta.value, s = ta.selectionStart;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+  if (!v.slice(ls, le).trim()) return put(text, ls, le, ls + text.length);
+  put('\n' + text, le, le, le + 1 + text.length);
+}
+['mousedown', 'pointerdown'].forEach(ev => $('snips').addEventListener(ev, e => { if (e.target.closest('button')) e.preventDefault(); }));
+$('snips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) insSnip(D.snips[+b.dataset.i].text); });
 document.querySelectorAll('#tools button').forEach(b => {
   b.addEventListener('mousedown', e => e.preventDefault());   // keep keyboard + selection
   b.addEventListener('pointerdown', e => e.preventDefault());

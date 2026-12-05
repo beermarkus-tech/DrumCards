@@ -44,6 +44,7 @@ B: **Chorus** | 8 bars | crash on 1
 
 - Opened with the Edit button.
 - Toolbar buttons: Bold, R, B, M, G and Column bar.
+- Second toolbar row with section buttons (e.g. Intro, Verse, Chorus, Bridge). Each button holds a standard text element such as `B: **Chorus** | ` and shows it the way it looks on the card (e.g. a bold blue "Chorus"). Tapping one inserts the raw text: on an empty line it fills that line, otherwise it goes on a new line below the cursor's line. The cursor ends after the text, ready for the bars and notes.
 - Bold and colour buttons wrap the selected text, or the word under the cursor if nothing is selected. Colour buttons at the start of an empty line insert the line-colour prefix.
 - Preview toggle to see the rendered card without leaving the editor.
 - Song delete asks for confirmation.
@@ -56,9 +57,29 @@ B: **Chorus** | 8 bars | crash on 1
 - Add songs from the library to a setlist, remove them, and reorder them.
 - Duplicate a song to make a variant version (e.g. a shorter arrangement for one gig).
 
+## Section buttons and song template (settings area, Buttons tab)
+
+- Add, edit, reorder and delete the section buttons; each shows its raw text and a live preview.
+- Default buttons: Intro (`**Intro** | `), Verse green (`G: **Verse** | `), Pre-Chorus magenta, Chorus blue (`B: **Chorus** | `), Bridge magenta, Solo red, Outro, End (`**End** | | `).
+- Template for new songs: "New song" starts with this text instead of an empty title line. Default:
+
+```
+# New song | 120 BPM
+**Intro** | 4 bars |
+G: **Verse 1** | 8 bars |
+B: **Chorus** | 8 bars |
+G: **Verse 2** | 8 bars |
+B: **Chorus** | 8 bars |
+M: **Bridge** | 8 bars |
+B: **Chorus** | 8 bars |
+**End** | |
+```
+
+- A button restores the default buttons and template.
+
 ## Backup
 
-- Export button saves the whole library and all setlists as one readable JSON file on the phone.
+- Export button saves the whole library, all setlists, the section buttons and the song template as one readable JSON file on the phone.
 - Import button restores from that file.
 - No cloud sync; Markus moves the file to Google Drive himself if wanted.
 
