@@ -80,7 +80,14 @@ button.b.on{background:var(--M);border-color:var(--M);color:#fff}
 #tpl{width:100%;min-height:13em;resize:vertical;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);white-space:pre;overflow:auto}
 h2.sec{font-size:16px;margin-top:8px}
 .snipEd .ib{width:36px}
-#ta{flex:1;width:100%;border:0;outline:0;resize:none;padding:10px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);white-space:pre;overflow:auto}
+/* editor: coloured copy of the text (#hl) lies exactly behind the textarea, whose own letters are transparent */
+#edWrap{flex:1;position:relative;overflow:hidden;background:var(--bg)}
+#ta,#hl{position:absolute;inset:0;margin:0;border:0;padding:10px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;tab-size:4;white-space:pre;font-variant-ligatures:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#hl{overflow:hidden;pointer-events:none;color:var(--fg)}
+#hl>div{will-change:transform}
+#ta{width:100%;height:100%;outline:0;resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--fg);overflow:auto}
+#ta::selection{background:color-mix(in srgb,var(--B) 30%,transparent)}
+#hl .hm{color:var(--mut)}
 #pv{flex:1;position:relative;overflow:hidden;display:none;border-top:1px dashed var(--line)}
 #pv .card{flex:none;width:100%;height:100%;padding:10px 12px 22px}
 /* buttons above the title instead of beside it (chosen per card when that gives a bigger font) */
@@ -128,14 +135,14 @@ h2.sec{font-size:16px;margin-top:8px}
     <button data-k="pat" title="Rhythm grid, 1 bar">▦</button>
   </div>
   <div id="snips"></div>
-  <textarea id="ta" spellcheck="false" autocapitalize="sentences"></textarea>
+  <div id="edWrap"><pre id="hl" aria-hidden="true"><div></div></pre><textarea id="ta" spellcheck="false" autocapitalize="sentences"></textarea></div>
   <div id="pv"></div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 12;
+const BUILD = 13;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -545,7 +552,7 @@ const ta = $('ta');
 function openEd(id, from) {
   edId = id; edFrom = from; pvOn = false;
   ta.value = prevV = song(id).text; renderSnips(); show('pEd'); setPv();
-  ta.scrollTop = 0;
+  ta.scrollTop = 0; ta.scrollLeft = 0; syncHl();
 }
 function edBack() { save(true); edFrom === 'play' ? closeAll() : openSet(); }
 $('edBack').onclick = edBack;
@@ -576,20 +583,37 @@ function keepPat() {
   }
   prevV = ta.value;
 }
-ta.addEventListener('input', e => { if (!e.isComposing) keepPat(); song(edId).text = ta.value; save(); });
-ta.addEventListener('compositionend', () => { keepPat(); song(edId).text = ta.value; save(); });
+ta.addEventListener('input', e => { if (!e.isComposing) keepPat(); syncHl(); song(edId).text = ta.value; save(); });
+ta.addEventListener('compositionend', () => { keepPat(); syncHl(); song(edId).text = ta.value; save(); });
+
+/* colour the raw text like the card: line prefix colours the whole line, {R:...} its part, --- grey */
+function hlLine(line) {
+  if (/^\s*-{3,}\s*$/.test(line)) return `<span class="hm">${esc(line)}</span>`;
+  let out = '', last = 0;
+  for (const m of line.matchAll(/\{([RBMGX]):[^}]*\}/g)) { out += esc(line.slice(last, m.index)) + `<span class="c${m[1]}">${esc(m[0])}</span>`; last = m.index + m[0].length; }
+  out += esc(line.slice(last));
+  const lm = line.match(/^\s*([RBMGX]):/);
+  return lm ? `<span class="c${lm[1]}">${out}</span>` : out;
+}
+const hlIn = $('hl').firstChild;
+function syncHl() {
+  hlIn.innerHTML = ta.value.split('\n').map(hlLine).join('\n') + '\n';
+  hlScroll();
+}
+function hlScroll() { hlIn.style.transform = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`; }
+ta.addEventListener('scroll', hlScroll, { passive: true });
 function setPv() {
   $('edPv').classList.toggle('on', pvOn);
   $('tools').classList.toggle('off', pvOn);
   $('snips').classList.toggle('off', pvOn);
-  ta.style.display = pvOn ? 'none' : '';
+  $('edWrap').style.display = pvOn ? 'none' : '';
   const pv = $('pv'); pv.style.display = pvOn ? 'block' : 'none';
   if (pvOn) { pv.innerHTML = `<div class="card">${render(ta.value)}</div>`; fit(pv.firstChild); }
 }
 function put(str, a, b, selA, selB) {
   ta.setRangeText(str, a, b, 'end');
   if (selA != null) ta.setSelectionRange(selA, selB ?? selA);
-  ta.focus(); prevV = ta.value; song(edId).text = ta.value; save();
+  ta.focus(); prevV = ta.value; syncHl(); song(edId).text = ta.value; save();
 }
 function tool(k) {
   const v = ta.value; let s = ta.selectionStart, e = ta.selectionEnd;
