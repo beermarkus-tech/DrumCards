@@ -1,6 +1,6 @@
 # Drum Cards
 
-A lean phone app that shows one song per full-screen card, so you can see the song structure while drumming and swipe instantly between songs.
+A lean phone app that shows one song per full-screen card, so you can see the song structure while drumming and switch instantly between songs with a tap.
 
 **Live app:** https://beermarkus-tech.github.io/DrumCards/
 

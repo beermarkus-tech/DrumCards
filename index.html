@@ -19,9 +19,9 @@ html.dark{--bg:#000;--fg:#f2f2f2;--mut:#777;--line:#333;--pan:#161616;--R:#ff4d4
 html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 
 /* ---------- display mode ---------- */
-#deck{display:flex;height:100dvh;width:100vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x}
+#deck{display:flex;height:100dvh;width:100vw;overflow:hidden;scrollbar-width:none;touch-action:manipulation}
 #deck::-webkit-scrollbar{display:none}
-.card{flex:0 0 100vw;width:100vw;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+.card{flex:0 0 100vw;width:100vw;height:100%;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
 .grid{display:grid;column-gap:.9em;row-gap:.12em;line-height:1.25;white-space:nowrap;align-items:baseline}
 .full{grid-column:1/-1;min-height:1.25em}
 /* rhythm grid: [X-X-...] = one box per character, a separate set of boxes per bar (8), beat line every 2 */
@@ -142,7 +142,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 13;
+const BUILD = 14;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -321,14 +321,16 @@ function build() {
 }
 function go(i) { deck.scrollLeft = i * deck.clientWidth; }
 function pg() { const n = listIds().length; $('pg').textContent = n ? `${list().name} · ${cur + 1}/${n}` : ''; }
-deck.addEventListener('scroll', () => {
-  const i = Math.round(deck.scrollLeft / deck.clientWidth);
-  if (i !== cur) { cur = i; pg(); }
-}, { passive: true });
+/* tap the left half for the previous song, the right half for the next one (no swiping) */
+function step(d) {
+  const i = Math.max(0, Math.min(cur + d, listIds().length - 1));
+  if (i !== cur) { cur = i; go(cur); pg(); }
+}
+deck.addEventListener('click', e => step(e.clientX < innerWidth / 2 ? -1 : 1));
 addEventListener('keydown', e => {
   if ($('pSet').classList.contains('on') || $('pEd').classList.contains('on')) return;
-  if (e.key === 'ArrowRight') deck.scrollBy({ left: deck.clientWidth, behavior: 'smooth' });
-  if (e.key === 'ArrowLeft') deck.scrollBy({ left: -deck.clientWidth, behavior: 'smooth' });
+  if (e.key === 'ArrowRight' || e.key === ' ') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
 });
 let rT;
 addEventListener('resize', () => {

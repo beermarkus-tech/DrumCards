@@ -1,17 +1,17 @@
 # Drum Cards – App Specification
 
-A lean phone app that shows one song per full-screen card, so Markus can see the song structure while drumming and swipe instantly between songs.
+A lean phone app that shows one song per full-screen card, so Markus can see the song structure while drumming and switch instantly between songs with a tap.
 
 ## Goals
 
-- Instant, light one-finger swipe left/right between songs, no lag.
+- Instant, light one-finger tap on the left or right side of the screen to change songs, no lag.
 - Whole song always visible on one screen, no scrolling.
 - Impossible to edit by accident while playing.
 - First delivered as a single HTML file for testing; later turned into an installable full-screen PWA.
 
 ## Display mode (default)
 
-- Swipe anywhere on the screen to go to the previous or next song in the active setlist.
+- Tap the left half of the screen for the previous song and the right half for the next song in the active setlist. The change is instant; swiping does nothing. At the first or last song, a tap past the end does nothing.
 - Only two small buttons in a top corner: Edit and Dark/Light toggle. No long press needed.
 - Everything else on the screen is for the card.
 - Small song counter (e.g. 3/12) in a bottom corner.
