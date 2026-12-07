@@ -13,7 +13,10 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+    .catch(err => caches.delete(VERSION).then(() => { throw err; }))   // failed download: leave no half copy
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

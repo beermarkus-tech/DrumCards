@@ -49,6 +49,7 @@ body.fabs .fab{opacity:1;visibility:visible}
 #upd.on{display:block}
 #build{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));color:var(--mut);font-size:12px;opacity:.7;pointer-events:none}
 #pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:15px;pointer-events:none}
+#pg b{color:var(--fg);font-size:24px;font-weight:800;vertical-align:-2px}
 
 /* ---------- panels ---------- */
 .panel{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -147,7 +148,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 19;
+const BUILD = 20;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -317,7 +318,7 @@ function build() {
   go(cur); pg();
 }
 function go(i) { deck.scrollLeft = i * deck.clientWidth; }
-function pg() { const n = listIds().length; $('pg').textContent = n ? `${list().name} · ${cur + 1}/${n}` : ''; }
+function pg() { const n = listIds().length; $('pg').innerHTML = n ? `${esc(list().name)} · <b>${cur + 1}</b>/${n}` : ''; }
 /* tap the left half for the previous song, the right half for the next one (no swiping) */
 /* ---------- tempo flash: BPM from the title, big dot for 4 bars ---------- */
 const METRO_BEATS = 16;
@@ -752,15 +753,34 @@ async function checkUpdate() {
   } catch (e) {}
   checking = false;
 }
+/* Update safely: first install the new build's offline copy (new service worker), switch only when that
+   worked. If the connection drops halfway, the current build stays installed and keeps working offline. */
+function installBuild(n) {
+  return new Promise(async (res, rej) => {
+    const t = setTimeout(() => rej(new Error('timeout')), 30000);
+    const done = ok => { clearTimeout(t); ok ? res() : rej(new Error('install failed')); };
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js?build=' + n);
+      const check = w => { if (w.state === 'activated') done(true); if (w.state === 'redundant') done(false); };
+      const watch = w => { if (!w) return; check(w); w.addEventListener('statechange', () => check(w)); };
+      const w = reg.installing || reg.waiting;
+      if (w) watch(w);
+      else if (reg.active && reg.active.scriptURL.endsWith('build=' + n)) done(true);
+      else reg.addEventListener('updatefound', () => watch(reg.installing));
+    } catch (e) { done(false); }
+  });
+}
 $('upd').onclick = async () => {
-  $('upd').textContent = 'Updating…';
+  const b = $('upd'); if (b.disabled) return;
+  b.disabled = true; b.textContent = 'Updating…';
   save(true);
   try {
-    // drop the old offline copy; the fresh page installs a new one for the new build
-    if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-    if ('caches' in self) for (const k of await caches.keys()) await caches.delete(k);
-  } catch (e) {}
-  location.reload();
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') await installBuild(latest);
+    location.reload();
+  } catch (e) {
+    toast('Update failed – the current version stays. Try again with internet.');
+    b.disabled = false; b.textContent = `⟳ Update to build ${latest}`;
+  }
 };
 addEventListener('load', () => setTimeout(checkUpdate, 1500));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
