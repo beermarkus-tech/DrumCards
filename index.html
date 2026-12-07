@@ -51,7 +51,7 @@ body.fabs .fab{opacity:1;visibility:visible}
 #pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:15px;pointer-events:none}
 #pg b{color:var(--fg);font-size:24px;font-weight:800;vertical-align:-2px}
 /* title of the next song, centred in the bottom line */
-#next{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5px + env(safe-area-inset-bottom));max-width:64vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:15px;font-weight:700;pointer-events:none}
+#next{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5px + env(safe-area-inset-bottom));max-width:64vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:color-mix(in srgb,var(--fg) 58%,var(--bg));font-size:19px;font-weight:800;pointer-events:none}
 
 /* ---------- panels ---------- */
 .panel{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -151,7 +151,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 21;
+const BUILD = 22;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
