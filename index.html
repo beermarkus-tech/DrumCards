@@ -21,7 +21,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 /* ---------- display mode ---------- */
 #deck{display:flex;height:100dvh;width:100vw;overflow:hidden;scrollbar-width:none;touch-action:manipulation}
 #deck::-webkit-scrollbar{display:none}
-.card{flex:0 0 100vw;width:100vw;height:100%;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+.card{flex:0 0 100vw;width:100vw;height:100%;overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(34px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
 .grid{display:grid;column-gap:.9em;row-gap:.12em;line-height:1.25;white-space:nowrap;align-items:baseline}
 .full{grid-column:1/-1;min-height:1.25em}
 /* rhythm grid: [X-X-...] = one box per character, a separate set of boxes per bar (8), beat line every 2 */
@@ -50,6 +50,8 @@ body.fabs .fab{opacity:1;visibility:visible}
 #build{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));color:var(--mut);font-size:12px;opacity:.7;pointer-events:none}
 #pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:15px;pointer-events:none}
 #pg b{color:var(--fg);font-size:24px;font-weight:800;vertical-align:-2px}
+/* title of the next song, centred in the bottom line */
+#next{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5px + env(safe-area-inset-bottom));max-width:64vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:15px;font-weight:700;pointer-events:none}
 
 /* ---------- panels ---------- */
 .panel{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -108,6 +110,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <button class="fab" id="bMode" title="Dark / light">◐</button>
 <button class="fab" id="bEdit" title="Edit">✎</button>
 <div id="pg"></div>
+<div id="next"></div>
 <div id="build"></div>
 <button id="upd"></button>
 
@@ -148,7 +151,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 20;
+const BUILD = 21;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -318,7 +321,11 @@ function build() {
   go(cur); pg();
 }
 function go(i) { deck.scrollLeft = i * deck.clientWidth; }
-function pg() { const n = listIds().length; $('pg').innerHTML = n ? `${esc(list().name)} · <b>${cur + 1}</b>/${n}` : ''; }
+function pg() {
+  const ids = listIds(), n = ids.length;
+  $('pg').innerHTML = n ? `<b>${cur + 1}</b>/${n}` : '';
+  $('next').textContent = cur + 1 < n ? '→ ' + songName(song(ids[cur + 1])) : '';
+}
 /* tap the left half for the previous song, the right half for the next one (no swiping) */
 /* ---------- tempo flash: BPM from the title, big dot for 4 bars ---------- */
 const METRO_BEATS = 16;
