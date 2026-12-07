@@ -147,7 +147,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 18;
+const BUILD = 19;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -364,12 +364,14 @@ function fabs(on) {
 }
 deck.addEventListener('click', e => {
   if (metro) return stopMetro();   // a tap while the tempo flashes only stops it
-  if (e.clientX < Math.max(110, innerWidth * .25) && e.clientY < Math.max(110, innerHeight * .15)) return fabs(!document.body.classList.contains('fabs'));
+  const topBand = e.clientY < Math.max(110, innerHeight * .15);
+  if (topBand && e.clientX < Math.max(110, innerWidth * .25)) return fabs(!document.body.classList.contains('fabs'));
   const bpmEl = e.target.closest('.card') && e.target.closest('.card').querySelector('.title > span:nth-child(2)');
   if (bpmEl) {   // generous hit area around the BPM
     const r = bpmEl.getBoundingClientRect(), pad = 28;
     if (e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) return startMetro();
   }
+  if (topBand && document.body.classList.contains('fabs')) return fabs(false);   // buttons shown: a tap along the top just hides them
   step(e.clientX < innerWidth / 2 ? -1 : 1);
 });
 addEventListener('keydown', e => {
