@@ -37,9 +37,9 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .empty{white-space:normal;color:var(--mut);font-size:20px;line-height:1.5;padding-top:80px;text-align:center}
 .cR{color:var(--R)}.cB{color:var(--B)}.cM{color:var(--M)}.cG{color:var(--G)}.cX{color:var(--fg)}
 .fab{position:fixed;top:calc(12px + env(safe-area-inset-top));width:64px;height:64px;border-radius:50%;border:1.5px solid var(--mut);background:var(--bg);color:var(--fg);font-size:30px;line-height:1;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
-/* Edit / Dark buttons: hidden, shown for a few seconds by a tap at the top middle */
+/* Edit / Dark buttons: hidden, shown for a few seconds by a tap in the top-left corner */
 body.fabs .fab{opacity:1;visibility:visible}
-#bEdit{right:calc(14px + env(safe-area-inset-right))}#bMode{right:calc(92px + env(safe-area-inset-right))}#bMetro{right:calc(170px + env(safe-area-inset-right));font-size:34px}
+#bEdit{left:calc(14px + env(safe-area-inset-left))}#bMode{left:calc(92px + env(safe-area-inset-left))}
 /* tempo flash: big dot in the middle, beat number inside, beat 1 red */
 #dot{position:fixed;left:50%;top:50%;width:min(55vw,55vh);height:min(55vw,55vh);transform:translate(-50%,-50%);border-radius:50%;background:var(--fg);color:var(--bg);display:none;align-items:center;justify-content:center;font-size:min(30vw,30vh);font-weight:800;z-index:7;pointer-events:none;box-shadow:0 0 0 .5vmin var(--bg),0 4px 30px color-mix(in srgb,var(--fg) 40%,transparent)}
 #dot.on{display:flex}#dot.one{background:var(--R);color:#fff}
@@ -102,7 +102,6 @@ h2.sec{font-size:16px;margin-top:8px}
 <body>
 
 <div id="deck"></div>
-<button class="fab" id="bMetro" title="Tempo flash (4 bars)">♩</button>
 <div id="dot"></div>
 <div id="toast"></div>
 <button class="fab" id="bMode" title="Dark / light">◐</button>
@@ -148,7 +147,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 17;
+const BUILD = 18;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -351,13 +350,12 @@ function startMetro() {
   metro.raf = requestAnimationFrame(frame);
 }
 function stopMetro() { if (metro) cancelAnimationFrame(metro.raf); metro = null; $('dot').className = ''; }
-$('bMetro').onclick = startMetro;
 
 function step(d) {
   const i = Math.max(0, Math.min(cur + d, listIds().length - 1));
   if (i !== cur) { cur = i; go(cur); pg(); }
 }
-/* top middle (upper quarter, middle half of the width) shows / hides the Edit and Dark buttons */
+/* top-left corner shows / hides the Edit and Dark buttons; a tap on the BPM starts the tempo flash */
 let fabT;
 function fabs(on) {
   clearTimeout(fabT);
@@ -366,7 +364,12 @@ function fabs(on) {
 }
 deck.addEventListener('click', e => {
   if (metro) return stopMetro();   // a tap while the tempo flashes only stops it
-  if (e.clientY < innerHeight / 4 && Math.abs(e.clientX - innerWidth / 2) < innerWidth / 4) return fabs(!document.body.classList.contains('fabs'));
+  if (e.clientX < Math.max(110, innerWidth * .25) && e.clientY < Math.max(110, innerHeight * .15)) return fabs(!document.body.classList.contains('fabs'));
+  const bpmEl = e.target.closest('.card') && e.target.closest('.card').querySelector('.title > span:nth-child(2)');
+  if (bpmEl) {   // generous hit area around the BPM
+    const r = bpmEl.getBoundingClientRect(), pad = 28;
+    if (e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) return startMetro();
+  }
   step(e.clientX < innerWidth / 2 ? -1 : 1);
 });
 addEventListener('keydown', e => {
