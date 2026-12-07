@@ -32,16 +32,18 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui
 .bx+.bx{border-left:max(1px,.04em) solid color-mix(in srgb,var(--mut) 40%,transparent)}
 .bx.beat{border-left:max(1px,.06em) solid var(--mut)}
 .hr{grid-column:1/-1;height:0;border-top:max(1px,.08em) solid var(--mut);margin:.25em 0}
-.title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:.8em;padding-right:104px;margin-bottom:.15em}
+.title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:.8em;margin-bottom:.15em}
 .title .t{font-size:1.55em;font-weight:800;line-height:1.15}
 .empty{white-space:normal;color:var(--mut);font-size:20px;line-height:1.5;padding-top:80px;text-align:center}
 .cR{color:var(--R)}.cB{color:var(--B)}.cM{color:var(--M)}.cG{color:var(--G)}.cX{color:var(--fg)}
-.fab{position:fixed;top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:18px;line-height:1;opacity:.55;z-index:5;display:flex;align-items:center;justify-content:center}
+.fab{position:fixed;top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:18px;line-height:1;z-index:5;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+/* Edit / Dark buttons: hidden, shown for a few seconds by a tap at the top middle */
+body.fabs .fab{opacity:1;visibility:visible}
 #bEdit{right:calc(8px + env(safe-area-inset-right))}#bMode{right:calc(52px + env(safe-area-inset-right))}
 #upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;display:none;font:inherit;font-size:15px;padding:9px 16px;border-radius:20px;border:0;background:var(--B);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 #upd.on{display:block}
 #build{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));color:var(--mut);font-size:12px;opacity:.7;pointer-events:none}
-#pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:12px;pointer-events:none}
+#pg{position:fixed;bottom:calc(3px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));color:var(--mut);font-size:15px;pointer-events:none}
 
 /* ---------- panels ---------- */
 .panel{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -90,10 +92,6 @@ h2.sec{font-size:16px;margin-top:8px}
 #hl .hm{color:var(--mut)}
 #pv{flex:1;position:relative;overflow:hidden;display:none;border-top:1px dashed var(--line)}
 #pv .card{flex:none;width:100%;height:100%;padding:10px 12px 22px}
-/* buttons above the title instead of beside it (chosen per card when that gives a bigger font) */
-#deck .card.roomTop{padding-top:calc(52px + env(safe-area-inset-top))}
-#deck .card.roomTop .title{padding-right:0}
-#pv .title{padding-right:0}
 </style>
 </head>
 <body>
@@ -142,7 +140,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 14;
+const BUILD = 15;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -294,17 +292,9 @@ function fitSize(card) {
   for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; card.style.fontSize = mid + 'px'; fits(card) ? lo = mid : hi = mid; }
   return lo;
 }
-/* In display mode the Edit / Dark buttons sit top right. Make room for them either
-   beside the title (good in landscape) or above it (good in portrait): keep the bigger font. */
 function fit(card) {
   if (!card.querySelector('.grid')) return;
-  let size = fitSize(card);
-  if (card.closest('#deck')) {
-    card.classList.add('roomTop');
-    const top = fitSize(card);
-    if (top > size) size = top; else card.classList.remove('roomTop');
-  }
-  card.style.fontSize = size + 'px';
+  card.style.fontSize = fitSize(card) + 'px';
 }
 
 /* ---------- display mode ---------- */
@@ -326,7 +316,17 @@ function step(d) {
   const i = Math.max(0, Math.min(cur + d, listIds().length - 1));
   if (i !== cur) { cur = i; go(cur); pg(); }
 }
-deck.addEventListener('click', e => step(e.clientX < innerWidth / 2 ? -1 : 1));
+/* top middle (upper quarter, middle half of the width) shows / hides the Edit and Dark buttons */
+let fabT;
+function fabs(on) {
+  clearTimeout(fabT);
+  document.body.classList.toggle('fabs', on);
+  if (on) fabT = setTimeout(() => fabs(false), 5000);
+}
+deck.addEventListener('click', e => {
+  if (e.clientY < innerHeight / 4 && Math.abs(e.clientX - innerWidth / 2) < innerWidth / 4) return fabs(!document.body.classList.contains('fabs'));
+  step(e.clientX < innerWidth / 2 ? -1 : 1);
+});
 addEventListener('keydown', e => {
   if ($('pSet').classList.contains('on') || $('pEd').classList.contains('on')) return;
   if (e.key === 'ArrowRight' || e.key === ' ') step(1);
@@ -345,7 +345,7 @@ function theme() {
   document.documentElement.classList.toggle('dark', !!D.dark);
   document.querySelector('meta[name=theme-color]').content = D.dark ? '#000000' : '#ffffff';
 }
-$('bMode').onclick = () => { D.dark = !D.dark; theme(); save(); };
+$('bMode').onclick = () => { D.dark = !D.dark; theme(); save(); fabs(true); };
 $('bEdit').onclick = () => { const ids = listIds(); ids.length ? openEd(ids[cur], 'play') : openSet(); };
 
 /* keep screen awake */
@@ -377,7 +377,7 @@ function show(id) {
   if (id && !pushed) { history.pushState({ dc: 1 }, ''); pushed = true; }
 }
 function closeAll() {
-  show(null); save(true); build();
+  show(null); fabs(false); save(true); build();
   if (pushed) { pushed = false; history.back(); }
 }
 addEventListener('popstate', () => {

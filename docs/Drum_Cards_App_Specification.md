@@ -11,10 +11,10 @@ A lean phone app that shows one song per full-screen card, so Markus can see the
 
 ## Display mode (default)
 
-- Tap the left half of the screen for the previous song and the right half for the next song in the active setlist. The change is instant; swiping does nothing. At the first or last song, a tap past the end does nothing.
-- Only two small buttons in a top corner: Edit and Dark/Light toggle. No long press needed.
+- Tap the left half of the screen for the previous song and the right half for the next song in the active setlist (except the top-middle zone, see below). The change is instant; swiping does nothing. At the first or last song, a tap past the end does nothing.
+- Only two small buttons in the top-right corner: Edit and Dark/Light toggle. They are hidden by default; a tap at the top middle of the screen (upper quarter, middle half of the width) shows them for 5 seconds, a second tap there hides them. Because they are hidden they take no space, so the BPM is always right-aligned and the card gets the full screen.
 - Everything else on the screen is for the card.
-- Small song counter (e.g. 3/12) in a bottom corner.
+- Song counter with setlist name (e.g. Gig · 3/12) in the bottom-right corner, small but readable (15 px).
 - Font size fits each card automatically: as large as possible (up to a maximum), shrinking until every line fits the screen's height and width. No automatic line wrapping. Recalculated when the phone is rotated.
 - Screen stays awake while the app is open.
 - Light and dark mode, remembered between sessions.
