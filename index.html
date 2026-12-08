@@ -151,7 +151,7 @@ h2.sec{font-size:16px;margin-top:8px}
 <script>
 const $ = id => document.getElementById(id);
 /* Build number: raise by 1 for every release. It is shown bottom left and also names the offline cache. */
-const BUILD = 22;
+const BUILD = 23;
 const KEY = 'drumcards.v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -677,7 +677,12 @@ function tool(k) {
   const v = ta.value; let s = ta.selectionStart, e = ta.selectionEnd;
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
-  if (k === 'bar') return put(' | ', s, e);
+  if (k === 'bar') {   // " | " without doubling spaces that are already there; cursor ends after it
+    const pre = v[s - 1] === ' ' ? '' : ' ', postSp = v[e] === ' ';
+    const str = pre + (postSp ? '|' : '| ');
+    const end = s + str.length + (postSp ? 1 : 0);
+    return put(str, s, e, end);
+  }
   if (k === 'hr') return insHr();
   if (k === 'pat') return put('[--------]', s, e, s + 1);
   const line = v.slice(ls, le);
